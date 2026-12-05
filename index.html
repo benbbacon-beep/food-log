@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#17181F">
 <title>Food Log</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="icon" href="icon-ring-192.png">
-<link rel="apple-touch-icon" href="icon-ring-192.png">
+<link rel="icon" href="icon-ring2-192.png">
+<link rel="apple-touch-icon" href="icon-ring2-192.png">
 <link rel="preload" href="jakarta.woff2" as="font" type="font/woff2" crossorigin>
 <script>/* colour theme before first paint, so it never flashes the wrong colours */
 // any colour from the wheel: pick readable text for it, and keep buttons visible on light or dark cards
@@ -369,12 +369,12 @@ input[type=number]{-moz-appearance:textfield}
 .sayrow .note{font-size:12px;color:var(--warn);margin-top:4px}
 .saytot{font-size:13px;color:var(--dim);margin:12px 2px}
 .saytot b{color:var(--text)}
-#splash{position:fixed;inset:0;z-index:30;background:#0D0E12;color:#F1F2F6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;transition:opacity .35s ease,transform .35s ease}
+#splash{position:fixed;inset:0;z-index:30;background:#17181F;color:#F1F2F6;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px;transition:opacity .35s ease,transform .35s ease}
 #splash b{font-size:26px;font-weight:800;letter-spacing:-.4px}
 #splash .sp-arc{animation:spDraw .5s cubic-bezier(.3,.8,.3,1) both}
-#splash .sp-dot{animation:spDot .18s .42s both}
+#splash .sp-dot{transform-box:fill-box;transform-origin:center;animation:spDot .18s .42s both}
 @keyframes spDraw{from{stroke-dasharray:0 226.2}}
-@keyframes spDot{from{opacity:0;transform:scale(.3);transform-origin:25px 51px}}
+@keyframes spDot{from{opacity:0;transform:scale(.3)}}
 #splash.out{opacity:0;transform:scale(1.04);pointer-events:none}
 #app.in{animation:appIn .45s cubic-bezier(.2,.8,.2,1)}
 @keyframes appIn{from{opacity:0;transform:translateY(14px)}}
@@ -472,6 +472,8 @@ input[type=number]{-moz-appearance:textfield}
 .calm .ms.none .msh h2{font-size:18px}
 .sheet{background:var(--card)}
 .amchips{justify-content:center;margin:4px 0 6px}
+.sheet .fgroup{border:1px solid var(--line)}
+#flist .fgroup,#spl .fgroup{border:0}
 .qarow{display:flex;align-items:center;gap:12px;width:100%;text-align:left;margin-top:12px;padding:10px 14px;border:1px dashed var(--line);border-radius:16px}
 .qarow .qai{width:32px;height:32px;border-radius:16px;background:var(--card2);display:grid;place-items:center;flex:none}
 .qarow .qai svg{width:16px;height:16px}
@@ -487,13 +489,13 @@ input[type=number]{-moz-appearance:textfield}
 </style>
 </head>
 <body>
-<div id="splash" aria-hidden="true"><svg width="120" height="120" viewBox="0 0 120 120"><circle cx="60" cy="60" r="36" fill="none" stroke="#AF52DE" stroke-opacity=".22" stroke-width="16"/><circle class="sp-arc" cx="60" cy="60" r="36" fill="none" stroke="#AF52DE" stroke-width="16" stroke-linecap="round" stroke-dasharray="176.4 226.2" transform="rotate(-90 60 60)"/><circle class="sp-dot" cx="25.1" cy="51.4" r="6" fill="#fff"/></svg><b>Food Log</b></div>
+<div id="splash" aria-hidden="true"><svg width="120" height="120" viewBox="0 0 120 120"><circle cx="60" cy="60" r="36" fill="none" stroke="#AF52DE" stroke-opacity=".22" stroke-width="16"/><circle class="sp-arc" cx="60" cy="60" r="36" fill="none" stroke="#AF52DE" stroke-width="16" stroke-linecap="round" stroke-dasharray="176.4 226.2" transform="rotate(-90 60 60)"/><circle class="sp-dot" cx="24.6" cy="53.3" r="6" fill="#fff"/></svg><b>Food Log</b></div>
 <div class="wrap" id="app"></div>
 <div id="layer"><div class="scrim" id="scrim"></div><div class="sheet" id="sheet" role="dialog" aria-modal="true"></div></div>
 <div class="toast" id="toast" role="status"></div>
 <script src="say.js"></script>
 <script>
-const APP_VERSION='33';
+const APP_VERSION='34';
 const MEALS=[['breakfast','Breakfast'],['lunch','Lunch'],['dinner','Dinner'],['snack','Snacks']];
 const mealName=m=>((MEALS.find(x=>x[0]===m)||[0,m])[1]).toLowerCase();
 // key, label, unit, colour, isCap (a limit to stay under, not a target to reach)
@@ -1487,7 +1489,7 @@ const ACT={
   ring:d=>{RG={k:d.k};nav(sheetRing)},fold:d=>fold(d.meal),again,group:d=>{GP={meal:d.meal,fid:d.fid};nav(sheetGroup)},ringK:d=>{RG.k=d.k;sheetRing()},
   close:back,done:closeAll,quick:d=>quick(d.id),newFood:()=>openFoodForm(null,AD.q),newFoodScan:()=>{openFoodForm(null,AD.q.trim());startScan(false)},pick:d=>pick(d.id),
 meal:d=>{AM.meal=d.m;sheetEl.querySelectorAll('[data-act=meal]').forEach(c=>{const on=c.dataset.m===d.m;c.classList.toggle('on',on);c.setAttribute('aria-pressed',on)})},
-  adMeal:d=>{AD.meal=d.m;sheetAdd()},quickMacro:openQuick,qaSave:quickSave,qaMeal:d=>{QA.meal=d.m;sheetQuick()},
+  adMeal:d=>{AD.meal=d.m;sheetAdd()},quickMacro:openQuick,qaSave:quickSave,qaMeal:d=>{QA.meal=d.m;sheetEl.querySelectorAll('[data-act=qaMeal]').forEach(c=>{const on=c.dataset.m===d.m;c.classList.toggle('on',on);c.setAttribute('aria-checked',on)});const b=sheetEl.querySelector('[data-act=qaSave]');if(b)b.textContent='Add to '+mealName(d.m).toLowerCase()},
   adCat:d=>{AD.cat=AD.cat===d.c?null:d.c;sheetEl.querySelectorAll('[data-act=adCat]').forEach(b=>{const on=b.dataset.c===AD.cat;b.classList.toggle('on',on);b.setAttribute('aria-checked',on)});listFoods()},
   amSave,amDelete,editFood:()=>openFoodForm(realId(AM.fid)),hideFood,
   lpAmount:()=>{const e=lpEntry();if(!e)return closeAll();AM={fid:e.foodId,eid:e.id,meal:e.meal,qty:r2(e.qty),was:r2(e.qty)};navReplace(sheetAmount)},
