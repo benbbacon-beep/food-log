@@ -401,7 +401,7 @@ input[type=number]{-moz-appearance:textfield}
 .m3 .mbar{display:block;height:5px;border-radius:3px;background:color-mix(in srgb,var(--c) 18%,transparent);overflow:hidden}
 .m3 .mbar i{display:block;height:100%;border-radius:3px;background:var(--c);transition:width .6s cubic-bezier(.2,.8,.2,1)}
 .m3 .s{font-size:11.5px;color:var(--faint)}
-.m3.bad .s{color:var(--bad);font-weight:700}
+.m3.bad .s,.m3.bad .v small{color:var(--bad);font-weight:700}
 .calm .rule{height:1px;background:var(--line);margin:24px 0 8px}
 .ms{padding:14px 0 6px}
 .msh{display:flex;align-items:center;gap:8px}
@@ -413,6 +413,7 @@ input[type=number]{-moz-appearance:textfield}
 .ms .plus{width:38px;height:38px;border-radius:19px;background:var(--card2);color:var(--text)}
 .ms .plus svg{width:18px;height:18px}
 .msub{font-size:12.5px;color:var(--faint);margin-top:2px}
+.mhid{font-size:12.5px;font-weight:600;color:var(--dim);margin:8px 0 4px}
 .ms.none .msh h2{flex:1;color:var(--faint)}
 .mnote{font-size:12.5px;color:var(--faint)}
 .addpill{display:flex;align-items:center;gap:6px;height:36px;padding:0 14px;border-radius:18px;background:var(--card2);color:var(--text);font-size:13px;font-weight:700}
@@ -495,7 +496,7 @@ input[type=number]{-moz-appearance:textfield}
 <div class="toast" id="toast" role="status"></div>
 <script src="say.js"></script>
 <script>
-const APP_VERSION='34';
+const APP_VERSION='35';
 const MEALS=[['breakfast','Breakfast'],['lunch','Lunch'],['dinner','Dinner'],['snack','Snacks']];
 const mealName=m=>((MEALS.find(x=>x[0]===m)||[0,m])[1]).toLowerCase();
 // key, label, unit, colour, isCap (a limit to stay under, not a target to reach)
@@ -772,8 +773,10 @@ function render(){
   h+='<div class="mac3">';
   for(const [k,label,u,col,cap] of MACROS){if(k==='kcal')continue;
     const goal=g[k]||0,val=t[k],over=goal&&val>goal+0.05,bad=over&&cap;
-    const sub=first?'<i class="sk" style="width:56px"></i>':!goal?'No goal':over?fmt(val-goal)+' g over':fmt(goal-val)+' g left';
-    h+=`<button class="m3 ${bad?'bad':''}" data-act="ring" data-k="${k}" ${ready?'':'disabled'} style="--c:${bad?'var(--bad)':col}"><span class="l">${label}</span><span class="v"><b data-n="${k}" data-v="${ready&&!first?val:''}">${ready&&!first?fmt(val):'–'}</b><small> / ${goal?fmt(goal):'–'} g</small></span><span class="mbar"><i style="width:${first||!goal?0:Math.min(100,val/goal*100)}%"></i></span><span class="s">${sub}</span></button>`;
+    // leads with what's left, like the calories above; what's been eaten goes underneath
+    const big=!goal?val:over?val-goal:goal-val,word=!goal?'g':over?'g over':'g left';
+    const sub=first?'<i class="sk" style="width:56px"></i>':!goal?'No goal':fmt(val)+' of '+fmt(goal)+' g';
+    h+=`<button class="m3 ${bad?'bad':''} ${over?'over':''}" data-act="ring" data-k="${k}" ${ready?'':'disabled'} style="--c:${bad?'var(--bad)':col}" aria-label="${label}: ${ready&&!first?fmt(big)+' '+word:'loading'}"><span class="l">${label}</span><span class="v"><b data-n="${k}" data-v="${ready&&!first?big:''}">${ready&&!first?fmt(big):'–'}</b><small> ${word}</small></span><span class="mbar"><i style="width:${first||!goal?0:Math.min(100,val/goal*100)}%"></i></span><span class="s">${sub}</span></button>`;
   }
   h+='</div><div class="rule"></div>';
   // meals: headings and plain lists
@@ -782,14 +785,14 @@ function render(){
     if(!es.length){h+=`<section class="ms none"><div class="msh"><h2>${label}</h2>${first?'<i class="sk" style="width:60px"></i>':unloaded?'<span class="mnote">Not loaded</span>':''}<button class="addpill" data-act="add" data-meal="${m}" ${ready?'':'disabled'}>${IC.plus}Add</button></div></section>`;continue}
     const times=es.map(e=>e.at?String(e.at).slice(11,16):'').filter(Boolean).sort(),span=times.length?(times[0]===times[times.length-1]?times[0]:times[0]+'–'+times[times.length-1]):'';
     const folded=FOLD[m],gs=groups(es),cut5=!EXP[m]&&gs.length>6;
-    h+=`<section class="ms ${folded?'folded':''}"><div class="msh"><button class="mtog" data-act="fold" data-meal="${m}" aria-expanded="${!folded}"><h2>${label}</h2><span class="chev">${IC.chev}</span></button><button class="mtot" data-act="mealsum" data-meal="${m}" aria-label="${label} breakdown">${kc(mt.kcal)} kcal</button><button class="plus" aria-label="Add to ${label.toLowerCase()}" data-act="add" data-meal="${m}" ${ready?'':'disabled'}>${IC.plus}</button></div>
-    <div class="msub">${fmt(mt.net)} g net · ${r0(mt.protein)} g protein${span?' · '+span:''}</div>`;
+    h+=`<section class="ms ${folded?'folded':''}"><div class="msh"><button class="mtog" data-act="fold" data-meal="${m}" aria-expanded="${!folded}" aria-label="${label}, ${folded?'show':'hide'} foods"><h2>${label}</h2></button><button class="mtot" data-act="mealsum" data-meal="${m}" aria-label="${label} breakdown">${kc(mt.kcal)} kcal</button><button class="plus" aria-label="Add to ${label.toLowerCase()}" data-act="add" data-meal="${m}" ${ready?'':'disabled'}>${IC.plus}</button></div>
+    <div class="msub">${fmt(mt.net)} g net · ${r0(mt.protein)} g protein${span?' · '+span:''}</div>${folded?`<div class="mhid">${gs.length} food${gs.length===1?'':'s'} hidden · tap ${label} to show</div>`:''}`;
     if(!folded){
       h+='<div class="mlist">';
       for(const gr of (cut5?gs.slice(0,5):gs)){
         const t=totals(gr.es),one=gr.es.length===1,e=gr.es[0],qty=gr.es.reduce((a,x)=>a+x.qty,0),f=foodOf(e.foodId);
         const at=gr.es.map(x=>x.at?String(x.at).slice(11,16):'').filter(Boolean).sort().pop()||'',isNew=gr.es.some(x=>NEWIDS.has(x.id));
-        h+=`<div class="ent ${gr.es.some(x=>x.pending)?'pending':''} ${isNew?'new':''}"><button class="row" data-act="${one?'entry':'group'}" ${one?`data-id="${esc(e.id)}"`:`data-meal="${m}" data-fid="${esc(gr.key)}"`}>${tileOf(f||{name:e.food,fat:t.fat,protein:t.protein,net:t.net})}<div class="n"><div>${esc(e.food)}</div><small>${fmt(qty)} ${esc(e.unit)}${at?' · '+at:''}${one?'':` <span class="times">×${gr.es.length}</span>`}</small></div><div class="m"><b>${kc(t.kcal)}</b></div></button></div>`;
+        h+=`<div class="ent ${gr.es.some(x=>x.pending)?'pending':''} ${isNew?'new':''}"><button class="row" data-act="${one?'entry':'group'}" ${one?`data-id="${esc(e.id)}"`:`data-meal="${m}" data-fid="${esc(gr.key)}"`}>${tileOf(f||{name:e.food,fat:t.fat,protein:t.protein,net:t.net})}<div class="n"><div>${esc(dispName(e.food))}</div><small>${fmt(qty)} ${esc(e.unit)}${at?' · '+at:''}${one?'':` <span class="times">×${gr.es.length}</span>`}</small></div><div class="m"><b>${kc(t.kcal)}</b></div></button></div>`;
       }
       if(cut5)h+=`<button class="more" data-act="more" data-meal="${m}">${gs.length-5} more · show all</button>`;
       h+='</div>';
@@ -803,6 +806,14 @@ function render(){
   app.classList.add('calm');
   afterRender(ready&&!first,d);
   swipers();
+}
+// food names on the day screens without the notes kept for the sheet: "(label per 100g)", "(UK label)", "100ml".
+// Lists for picking a food (Add, search, voice) keep the full name.
+function dispName(n){
+  n=String(n||'');
+  let out=n.replace(/\(([^()]*)\)/g,(m,inner)=>{const t=inner.replace(/\b(uk|us|eu)\s+label\b/ig,'').replace(/\blabel\b/ig,'').replace(/\bper\s*\d+\s*(g|ml)\b/ig,'').replace(/\s*,\s*(,\s*)*/g,', ').replace(/^[\s,]+|[\s,]+$/g,'');return t?'('+t+')':''});
+  out=out.replace(/(^|\s)100\s?(ml|g)(?=\s|$)/ig,' ').replace(/\s{2,}/g,' ').trim();
+  return out||n;
 }
 // the same food logged more than once in a meal shows as one row with its total (the sheet still has a row per portion)
 const gkey=e=>(e.foodId?realId(e.foodId):'n:'+e.food)+'|'+e.unit; // a food logged offline before its id came back still groups with the rest
@@ -831,7 +842,7 @@ let LP=null;
 function sheetLong(){
   const e=LP&&view().entries.find(x=>x.id===LP.id);if(!e)return back();
   const f=foodOf(e.foodId);
-  sheetEl.innerHTML=head(esc(cut(e.food,30)))+`<div class="sh-body"><div class="hint" style="margin:-4px 2px 10px">${fmt(e.qty)} ${esc(e.unit)} · ${kc(e.kcal)} kcal · ${fmt(e.net)} g net · ${mealName(e.meal)}</div>
+  sheetEl.innerHTML=head(esc(cut(dispName(e.food),30)))+`<div class="sh-body"><div class="hint" style="margin:2px 2px 12px">${fmt(e.qty)} ${esc(e.unit)} · ${kc(e.kcal)} kcal · ${fmt(e.net)} g net · ${mealName(e.meal)}</div>
   <div class="fgroup lpm">
   <button data-act="lpAmount">${svg('<path d="M4 20h4L19 9l-4-4L4 16z"/>',18)}Change amount</button>
   ${MEALS.filter(([m])=>m!==e.meal).map(([m,l])=>`<button data-act="lpMove" data-m="${m}"><span class="mi" style="--mc:var(--m-${m})">${MI[m]}</span>Move to ${l==='Snacks'?'snacks':l.toLowerCase()}</button>`).join('')}
@@ -856,7 +867,7 @@ function sheetGroup(){
   const es=view().entries.filter(e=>e.meal===GP.meal&&gkey(e)===GP.fid);
   if(!es.length){sheetEl.innerHTML=head('Nothing left')+'<div class="sh-body"><div class="empty">Those portions have all been removed.</div></div>';return}
   const t=totals(es),qty=es.reduce((a,x)=>a+x.qty,0),f=foodOf(es[0].foodId);
-  sheetEl.innerHTML=head(esc(es[0].food))+`<div class="sh-body"><div class="gsum">${fmt(qty)} ${esc(es[0].unit)} at ${mealName(GP.meal)} in ${es.length} portions · ${kc(t.kcal)} kcal · ${fmt(t.net)} g net</div>
+  sheetEl.innerHTML=head(esc(dispName(es[0].food)))+`<div class="sh-body"><div class="gsum">${fmt(qty)} ${esc(es[0].unit)} at ${mealName(GP.meal)} in ${es.length} portions · ${kc(t.kcal)} kcal · ${fmt(t.net)} g net</div>
   ${es.map(e=>`<button class="row ent ${e.pending?'pending':''}" data-act="entry" data-id="${esc(e.id)}"><div class="n"><div>${fmt(e.qty)} ${esc(e.unit)}</div><small>${e.at?esc(String(e.at).slice(11,16)):'Not sent yet'}</small></div><div class="m"><b>${kc(e.kcal)}</b> kcal<br>${fmt(e.net)} g net</div></button>`).join('')}
   ${f?`<div style="height:14px"></div><button class="primary" data-act="again" data-meal="${GP.meal}" data-fid="${esc(f.id)}">Log ${fmt(usualQty(f))} ${esc(f.label)} more</button>`:''}</div>`;
 }
@@ -1389,7 +1400,7 @@ function sheetRing(){
   <div class="hero"><div class="hring"><svg width="120" height="120" viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="52" fill="none" style="stroke:${tint(col)}" stroke-width="14"/>${goal?arcs(60,52,14,over&&cap?'var(--bad)':col,tot/goal):''}</svg><span>${goal?`<b>${r0(tot/goal*100)}%</b><small>of goal</small>`:''}</span></div>
   <div><div class="hbig">${fmt(tot)}</div><div class="hof">of ${goal?fmt(goal):'–'}${un}</div><div class="hleft ${over&&cap?'danger':''}" style="${over&&cap?'':`color:color-mix(in srgb,${col} 70%,var(--text))`}">${left}</div></div></div>
   <div class="seg" role="tablist">${MACROS.map(m=>`<button class="segb ${m[0]===k?'on':''}" role="tab" aria-selected="${m[0]===k}" data-act="ringK" data-k="${m[0]}">${m[1]}</button>`).join('')}</div>
-  ${rows.length?`<div class="fgroup">${rows.map(x=>{const f=view().foods.find(ff=>ff.name===x.name);return `<div class="src">${f?tileOf(f):tileOf({name:x.name})}<div class="sb"><div class="row"><div class="n"><div>${esc(x.name)}</div><small>${fmt(x.qty)} ${esc(x.unit)}${x.n>1?' · '+x.n+' entries':''}</small></div><div class="v"><b>${fmt(x.val)}</b>${un}<br>${tot?r0(x.val/tot*100):0}%</div></div><div class="share"><i style="width:${x.val/top*100}%;background:${col}"></i></div></div></div>`}).join('')}</div>`
+  ${rows.length?`<div class="fgroup">${rows.map(x=>{const f=view().foods.find(ff=>ff.name===x.name);return `<div class="src">${f?tileOf(f):tileOf({name:x.name})}<div class="sb"><div class="row"><div class="n"><div>${esc(dispName(x.name))}</div><small>${fmt(x.qty)} ${esc(x.unit)}${x.n>1?' · '+x.n+' entries':''}</small></div><div class="v"><b>${fmt(x.val)}</b>${un}<br>${tot?r0(x.val/tot*100):0}%</div></div><div class="share"><i style="width:${x.val/top*100}%;background:${col}"></i></div></div></div>`}).join('')}</div>`
     :`<div class="empty" style="padding:16px 0">${v.entries.length?'Nothing you\'ve logged has any.':'Nothing logged yet.'}</div>`}
   </div>`;
 }
