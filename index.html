@@ -485,6 +485,7 @@ input[type=number]{-moz-appearance:textfield}
 .calm .ms .plus{width:36px;height:36px;border-radius:18px}
 .calm .more{padding:11px 0 6px}
 .hero2 b,.m3 .v b,.calm .ent .m b,.mtot{font-variant-numeric:tabular-nums}
+.sh-head h3{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.2}
 @media (prefers-reduced-motion:reduce){#splash .sp-arc,#splash .sp-dot,#app.in,.ent.new{animation:none!important}}
 @media (prefers-reduced-motion:reduce){.sheet,.scrim{transition:none!important}.rings.grow .arc,.rings.grow .tip,.rings.grow .seg,.sk{animation:none!important}}
 </style>
@@ -496,7 +497,7 @@ input[type=number]{-moz-appearance:textfield}
 <div class="toast" id="toast" role="status"></div>
 <script src="say.js"></script>
 <script>
-const APP_VERSION='35';
+const APP_VERSION='36';
 const MEALS=[['breakfast','Breakfast'],['lunch','Lunch'],['dinner','Dinner'],['snack','Snacks']];
 const mealName=m=>((MEALS.find(x=>x[0]===m)||[0,m])[1]).toLowerCase();
 // key, label, unit, colour, isCap (a limit to stay under, not a target to reach)
@@ -505,7 +506,7 @@ const MKEYS=['kcal','fat','protein','net'];
 const $=s=>document.querySelector(s);
 const svg=(d,n)=>`<svg aria-hidden="true" width="${n||20}" height="${n||20}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
 const IC={left:svg('<path d="M15 6l-6 6 6 6"/>'),right:svg('<path d="M9 6l6 6-6 6"/>'),x:svg('<path d="M6 6l12 12M18 6L6 18"/>',18),plus:svg('<path d="M12 5v14M5 12h14"/>'),
-  gear:svg('<circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/>'),chev:svg('<path d="M6 9l6 6 6-6"/>',18),
+  gear:svg('<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>'),chev:svg('<path d="M6 9l6 6 6-6"/>',18),
   cam:svg('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>'),
   mic:svg('<rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/>'),
   search:svg('<circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>',18),
@@ -842,7 +843,7 @@ let LP=null;
 function sheetLong(){
   const e=LP&&view().entries.find(x=>x.id===LP.id);if(!e)return back();
   const f=foodOf(e.foodId);
-  sheetEl.innerHTML=head(esc(cut(dispName(e.food),30)))+`<div class="sh-body"><div class="hint" style="margin:2px 2px 12px">${fmt(e.qty)} ${esc(e.unit)} · ${kc(e.kcal)} kcal · ${fmt(e.net)} g net · ${mealName(e.meal)}</div>
+  sheetEl.innerHTML=head(esc(dispName(e.food)))+`<div class="sh-body"><div class="hint" style="margin:2px 2px 12px">${fmt(e.qty)} ${esc(e.unit)} · ${kc(e.kcal)} kcal · ${fmt(e.net)} g net · ${mealName(e.meal)}</div>
   <div class="fgroup lpm">
   <button data-act="lpAmount">${svg('<path d="M4 20h4L19 9l-4-4L4 16z"/>',18)}Change amount</button>
   ${MEALS.filter(([m])=>m!==e.meal).map(([m,l])=>`<button data-act="lpMove" data-m="${m}"><span class="mi" style="--mc:var(--m-${m})">${MI[m]}</span>Move to ${l==='Snacks'?'snacks':l.toLowerCase()}</button>`).join('')}
@@ -1077,7 +1078,7 @@ function sheetAmount(){
   const {e,f}=amParts();
   if(!e&&!f){sheetEl.innerHTML=head('Not found')+'<div class="sh-body"><div class="empty">That item is no longer there.</div></div>';return}
   const unit=e?e.unit:f.label;
-  sheetEl.innerHTML=head(esc(e?e.food:f.name))+`<div class="sh-body">
+  sheetEl.innerHTML=head(esc(e?dispName(e.food):f.name))+`<div class="sh-body">
   ${f?`<div class="hint">${perText(f)}: ${r0(f.kcal)} kcal · fat ${fmt(f.fat)} · protein ${fmt(f.protein)} · net ${fmt(f.net)} g</div>`:''}
   <div class="qty"><button class="step" aria-label="1 ${esc(unit)} less" data-n="-1">−</button><div class="qbox"><input id="qty" type="number" inputmode="decimal" step="any" min="0" enterkeyhint="done" aria-label="Amount in ${esc(unit)}" value="${AM.qty}"><span>${esc(unit)}</span></div><button class="step" aria-label="1 ${esc(unit)} more" data-n="1">+</button></div>
   <div class="macros" id="amm"></div>
