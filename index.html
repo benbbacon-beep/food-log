@@ -323,6 +323,9 @@ header .sub{display:block;font-size:13px;font-weight:500;opacity:.72;letter-spac
 html:not(.sheet-open) .toast{bottom:calc(92px + env(safe-area-inset-bottom))} /* sit above the mic button */
 .toast button{color:var(--toastacc);font-weight:700;white-space:nowrap;pointer-events:auto;padding:6px 4px}
 .setup{padding:40px 10px;text-align:center;color:var(--dim)}
+#crash{background:#FDECEC;color:#8A1C1C;border-radius:14px;padding:14px;margin:12px 0;font-size:14px;display:flex;flex-direction:column;gap:8px;position:relative;z-index:50}
+#crash code{font:12px/1.4 ui-monospace,monospace;background:#fff;border-radius:8px;padding:8px;word-break:break-word;user-select:all}
+#crash div{display:flex;gap:8px;flex-wrap:wrap}#crash button{background:#8A1C1C;color:#fff;border:0;border-radius:10px;padding:9px 12px;font:inherit;font-weight:600}
 input[type=number]::-webkit-inner-spin-button,input[type=number]::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
 input[type=number]{-moz-appearance:textfield}
 .scan{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;padding:12px;border-radius:14px;background:var(--card);color:var(--text);font-weight:600;margin-top:8px}
@@ -511,7 +514,7 @@ input[type=number]{-moz-appearance:textfield}
 <div class="toast" id="toast" role="status"></div>
 <script src="say.js"></script>
 <script>
-const APP_VERSION='37';
+const APP_VERSION='38';
 const MEALS=[['breakfast','Breakfast'],['lunch','Lunch'],['dinner','Dinner'],['snack','Snacks']];
 const mealName=m=>((MEALS.find(x=>x[0]===m)||[0,m])[1]).toLowerCase();
 // key, label, unit, colour, isCap (a limit to stay under, not a target to reach)
@@ -773,7 +776,8 @@ function afterRender(ok,d){
       a.style.transition='none';a.style.transform=`translateX(${dx>0?-40:40}px)`;a.style.opacity='.4';requestAnimationFrame(()=>requestAnimationFrame(()=>{a.style.transition='transform .28s cubic-bezier(.2,.8,.2,1),opacity .28s';a.style.transform='';a.style.opacity=''}))}};
   document.addEventListener('touchend',end);document.addEventListener('touchcancel',end);
 })();
-function render(){
+function render(){try{drawApp()}catch(e){showCrash(e)}}
+function drawApp(){
   if((SW.on&&Date.now()-SW.since<5000)||SW.t){SW.pending=true;return} // a stuck touch never blocks for long
   const app=$('#app');
   if(!CFG){app.innerHTML='<div class="setup"><h2>Food Log</h2><p>Open the setup link once to connect this phone to your sheet.</p></div>';return}
@@ -1555,13 +1559,20 @@ meal:d=>{AM.meal=d.m;sheetEl.querySelectorAll('[data-act=meal]').forEach(c=>{con
   sayDel:d=>{SY.rows.splice(Number(d.i),1);if(!SY.rows.length)return back();sheetSayCheck()},
   sayPick:d=>{SP=Number(d.i);nav(sheetSayPick)},sayChoose:d=>sayChoose(d.id),
   sayNew:()=>{const r=SY.rows[SP];openFoodForm(null,$('#spq').value.trim()||r.phrase,tmp=>{r.food=tmp;r.sure=true;FLSay.amount(r);SY.skipPick=true})},scan:()=>startScan(false),scanPick:()=>startScan(true),ffRegion:d=>ffRegion(d.r),scanRead,scanRetake:()=>camIn.click(),scanPickAgain:()=>fileIn.click(),saveGoals,keepGoals,gmode:d=>{GM=d.m;sheetGoals()},band:d=>{if(d.b==='custom'&&TH.band==='custom')WOPEN=1;setTheme({band:d.b})},wopen:()=>{WOPEN=1;wheel($('#cwp'))},mode:d=>setTheme({mode:d.m}),
-  retryHeld,discardHeld,sendNow:()=>flush(true),reloadData:()=>load(),reload:()=>location.reload(),
+  retryHeld,discardHeld,sendNow:()=>flush(true),reloadData:()=>load(),reload:()=>location.reload(),crashFix:()=>{['fl_days','fl_last','fl_fold'].forEach(k=>ls.del(k));location.reload()},
 };
 document.addEventListener('click',e=>{const el=e.target.closest('[data-act]');if(!el||el.disabled)return;const fn=ACT[el.dataset.act]||ACT0[el.dataset.act];if(fn)fn(el.dataset,el)});
 
 // ---------- toast ----------
 let toastTimer;
 function toast(msg,act,fn){const t=$('#toast');clearTimeout(toastTimer);t.innerHTML=esc(msg)+(act?` <button id="tact">${esc(act)}</button>`:'');t.style.display='flex';if(act)$('#tact').onclick=()=>{t.style.display='none';fn()};toastTimer=setTimeout(()=>t.style.display='none',act?6000:2500)}
+
+// ---------- if something breaks: say what, on screen, so a screenshot is enough to fix it ----------
+function crashText(e){const st=String((e&&e.stack)||'').split('\n').filter(l=>/^\s*at /.test(l)).slice(0,3).map(l=>l.trim().replace(/https?:\/\/[^\s)]*\//g,'')).join(' | ');return String((e&&e.message)||e||'unknown error')+(st?' · '+st:'')+' · v'+APP_VERSION}
+function showCrash(e){try{const app=$('#app');if(!app)return;let c=$('#crash');if(!c){c=document.createElement('div');c.id='crash';app.prepend(c)}
+  c.innerHTML=`<b>Something went wrong drawing this screen.</b><code>${esc(crashText(e))}</code><span>Send Claude a screenshot of this. Your logged food is safe in the sheet.</span><div><button data-act="crashFix">Clear saved screen and reload</button><button data-act="reload">Reload</button></div>`}catch(_){}}
+addEventListener('error',e=>showCrash(e.error||e.message));
+addEventListener('unhandledrejection',e=>showCrash(e.reason));
 
 // ---------- start ----------
 let swReg=null;
